@@ -1,3 +1,4 @@
+// --- VERİ SETLERİ ---
 const rawData = `Bilgisayar destekli tasarım anlamına gelen kısaltma nedir?,CAD (Computer-Aided Design)
 Tasarlanan ürünlerin bilgisayar kontrolündeki makinelerle üretilmesi sürecine ne ad verilir?,CAM (Computer-Aided Manufacturing)
 Mühendislik analizleri ve simülasyonları için kullanılan bilgisayar destekli sistem hangisidir?,CAE (Computer-Aided Engineering)
@@ -66,17 +67,18 @@ Fusion 360 hangi firmanın yazılımıdır?,Autodesk`;
 
 const examQuestions = [
     { q: "Parametrik modelleme kavramını açıklayarak, bu yöntemin en büyük avantajını yazınız.", a: "Nesne boyutlarının parametreler üzerinden tanımlanmasıdır. Avantajı: Ölçü değişikliğinin tüm modele otomatik yansımasıdır." },
-    { q: "Dijital üretim süreçlerinde kullanılan CAD, CAM ve CAE kısaltmalarının anlamlarını yazınız.", a: "CAD: Tasarım, CAM: Üretim, CAE: Mühendislik Analizi." },
-    { q: "Karmaşık bir tasarımda parçalar neden 'Component' olmalıdır?", a: "Bağımsız hareket, gruplama ve montaj (Joint) ilişkileri kurabilmek içindir." },
-    { q: "Modellemede kullanılan 'Joint' komutunun temel işlevi nedir?", a: "İki bileşeni birbirine bağlar ve hareket ilişkisini (dönme vb.) tanımlar." },
+    { q: "CAD, CAM ve CAE kısaltmalarının anlamlarını yazınız.", a: "CAD: Tasarım, CAM: Üretim, CAE: Mühendislik Analizi." },
+    { q: "Karmaşık bir tasarımda parçalar neden 'Component' olmalıdır?", a: "Bağımsız hareket ve montaj (Joint) ilişkileri kurabilmek içindir." },
+    { q: "Modellemede kullanılan 'Joint' komutunun temel işlevi nedir?", a: "İki bileşeni birbirine bağlar ve hareket ilişkisini tanımlar." },
     { q: "'Rigid Joint' ile 'Revolute Joint' arasındaki fark nedir?", a: "Rigid sabitleme yapar, Revolute dönme hareketi sağlar." },
-    { q: "Ölçüleri geçmişe dönük olarak nasıl değiştirebilirsiniz?", a: "Timeline üzerinden ilgili işleme sağ tıklayıp Edit Sketch/Feature diyerek." },
+    { q: "Ölçüleri geçmişe dönük olarak nasıl değiştirebilirsiniz?", a: "Timeline üzerinden işleme sağ tıklayıp Edit Sketch diyerek." },
     { q: "'Coil' komutu ile ne tasarlanabilir?", a: "Yaylar, vida dişleri veya spiral merdivenler." },
-    { q: "3D yazıcı için standart dışa aktarma formatı nedir?", a: "STL (veya OBJ/3MF)." },
+    { q: "3D yazıcı için standart dışa aktarma formatı nedir?", a: "STL." },
     { q: "'Dilimleme' yazılımı nedir?", a: "Modeli katmanlara ayırıp G-Code üreten yazılımdır." },
-    { q: "'Browser' (Ürün Ağacı) ne işe yarar?", a: "Bileşenleri listeler; gizleme, kilitleme ve düzenlemeyi kolaylaştırır." }
+    { q: "'Browser' (Ürün Ağacı) ne işe yarar?", a: "Bileşenleri listeler; gizleme ve düzenlemeyi kolaylaştırır." }
 ];
 
+// --- MANTIK ---
 const items = rawData.split('\n').filter(l => l.trim() !== "").map(l => {
     const idx = l.indexOf(',');
     return [l.substring(0, idx).trim(), l.substring(idx + 1).trim()];
@@ -84,6 +86,23 @@ const items = rawData.split('\n').filter(l => l.trim() !== "").map(l => {
 
 let currentIndex = 0;
 const content = document.getElementById('content');
+let deferredPrompt;
+
+// PWA Yükleme Mantığı
+window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    document.getElementById('installContainer').style.display = 'block';
+});
+
+document.getElementById('installBtn').onclick = async () => {
+    if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        if (outcome === 'accepted') document.getElementById('installContainer').style.display = 'none';
+        deferredPrompt = null;
+    }
+};
 
 function setTheme(t) { document.body.className = t; document.getElementById('themeModal').style.display = 'none'; }
 
@@ -97,7 +116,7 @@ function loadCard() {
             </div>
         </div>
         <div class="action-btns">
-            <button class="big-btn audio-btn" onclick="speak('${q.replace(/'/g, "")}. Cevap: ${a.replace(/'/g, "")}')"><i class="fas fa-volume-up"></i> Oku</button>
+            <button class="big-btn audio-btn" onclick="speak('${q.replace(/'/g, "")}')"><i class="fas fa-volume-up"></i> Oku</button>
             <button class="big-btn stop-btn" onclick="window.speechSynthesis.cancel()"><i class="fas fa-stop"></i> Dur</button>
         </div>
         <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -126,7 +145,7 @@ function loadTest() {
     }
     opts.sort(() => Math.random() - 0.5);
     content.innerHTML = `
-        <h2 style="text-align:center; font-size:1.1rem;">${cor[0]}</h2>
+        <h2 style="text-align:center; font-size:1.1rem; margin-bottom:15px;">${cor[0]}</h2>
         <div class="options">
             ${opts.map(o => `<button class="option-btn" onclick="check(this, '${o.replace(/'/g, "\\'")}', '${cor[1].replace(/'/g, "\\'")}')">${o}</button>`).join('')}
         </div>
@@ -169,13 +188,12 @@ document.getElementById('showCards').onclick = (e) => switchTab(e.currentTarget,
 document.getElementById('showTest').onclick = (e) => switchTab(e.currentTarget, loadTest);
 document.getElementById('showExamPrep').onclick = (e) => switchTab(e.currentTarget, loadExam);
 
+// Modallar
 const tM = document.getElementById('themeModal');
 const iM = document.getElementById('infoModal');
 document.getElementById('themeMenuBtn').onclick = () => tM.style.display = 'flex';
 document.getElementById('infoBtn').onclick = () => iM.style.display = 'flex';
 document.getElementById('closeTheme').onclick = () => tM.style.display = 'none';
 document.getElementById('closeInfo').onclick = () => iM.style.display = 'none';
-
-window.onclick = (e) => { if(e.target == tM || e.target == iM) { tM.style.display = 'none'; iM.style.display = 'none'; } };
 
 loadCard();
